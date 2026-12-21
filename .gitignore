@@ -3,3 +3,5 @@
 /.phpunit.cache/
 /phpunit.xml
 /.env*
+# PHPUnit
+/.phpunit.result.cache

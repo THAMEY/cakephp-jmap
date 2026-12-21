@@ -10,17 +10,17 @@
         <ini name="apc.enable_cli" value="1"/>
     </php>
 
-    <!-- Add any additional test suites you want to run here -->
     <testsuites>
         <testsuite name="Jmap">
             <directory>tests/TestCase/</directory>
         </testsuite>
     </testsuites>
 
-    <!-- Setup fixture extension -->
-    <extensions>
-        <bootstrap class="Cake\TestSuite\Fixture\Extension\PHPUnitExtension"/>
-    </extensions>
+    <groups>
+        <exclude>
+            <group>live</group>
+        </exclude>
+    </groups>
 
     <source>
         <include>

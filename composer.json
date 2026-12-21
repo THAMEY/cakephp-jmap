@@ -3,22 +3,41 @@
     "description": "JMAP email transport implementation for CakePHP 5",
     "type": "cakephp-plugin",
     "license": "MIT",
+    "keywords": ["cakephp", "jmap", "mail", "email", "transport", "stalwart"],
     "require": {
-        "php": ">=8.2",
-        "cakephp/cakephp": "5.1.*"
+        "php": ">=8.3",
+        "ext-json": "*",
+        "cakephp/cakephp": "^5.1"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.1"
+        "cakephp/cakephp-codesniffer": "^5.2",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^10.5 || ^11.1"
+    },
+    "suggest": {
+        "cakephp/queue": "Queue and retry mail deliveries outside of the request"
     },
     "autoload": {
         "psr-4": {
-            "Jmap\\": "src/"
+            "Thamey\\Jmap\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Jmap\\Test\\": "tests/",
+            "Thamey\\Jmap\\Test\\": "tests/",
             "Cake\\Test\\": "vendor/cakephp/cakephp/tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "cs-check": "phpcs --colors -p src/ tests/",
+        "cs-fix": "phpcbf --colors -p src/ tests/",
+        "stan": "phpstan analyse"
+    },
+    "config": {
+        "allow-plugins": {
+            "cakephp/plugin-installer": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true
         }
     }
 }
