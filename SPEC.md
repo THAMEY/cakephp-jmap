@@ -77,7 +77,7 @@ CakePHP's `TransportRegistry` resolves `className` via `App::className($class, '
 'EmailTransport' => [
     'jmap' => [
         'className' => 'Thamey/Jmap.Jmap',   // Thamey\Jmap\Mailer\Transport\JmapTransport
-        'hostname' => 'mail.thamey.de',   // or: 'url' => 'https://mail.thamey.de'
+        'host'     => 'mail.thamey.de',   // or: 'url' => 'https://mail.thamey.de'
         'username' => env('JMAP_USERNAME'),
         'password' => env('JMAP_PASSWORD'),
         // or: 'token' => env('JMAP_TOKEN'),
@@ -101,14 +101,14 @@ $mailer->setTransport('jmap'); // also works
 
 ### 4.3 Configuration keys
 
-All options live in the transport config array (`app.php` / `app_local.php`). Defaults are declared in `$_defaultConfig`. Everything except `className` and the server location (`url` **or** `hostname`) and credentials is optional and auto-detected or defaulted.
+All options live in the transport config array (`app.php` / `app_local.php`). Defaults are declared in `$_defaultConfig`. Everything except `className` and the server location (`url` **or** `host`) and credentials is optional and auto-detected or defaulted.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `className` | string | – | `Thamey/Jmap.Jmap`. |
 | `url` | string\|null | `null` | Server base URL (`https://host[:port]`) or full session URL. Path empty or just `/` → `/.well-known/jmap` is appended (RFC 8620 §2.2); any other path → used verbatim as the session URL (§4.3.1). Must be `https`. |
-| `hostname` | string\|null | `null` | Plain hostname only (no scheme, path, or port), e.g. `mail.thamey.de`. |
-| `port` | int\|null | `null` | TCP port 1–65535; only used together with `hostname`. Omitted from the URL when not set (→ 443). |
+| `host`     | string\|null | `null` | Plain host name only (no scheme, path, or port), e.g. `mail.thamey.de`. |
+| `port` | int\|null | `null` | TCP port 1–65535; only used together with `host`. Omitted from the URL when not set (→ 443). |
 | `token` | string\|null | `null` | API token / bearer token. |
 | `username` | string\|null | `null` | Username (basic auth). |
 | `password` | string\|null | `null` | Password or app password. |
@@ -121,10 +121,10 @@ There is **no** user-configurable HTTP client: `Cake\Http\Client` is created int
 
 ### 4.3.1 Server location rules
 
-* `url` and `hostname`/`port` are mutually exclusive in effect; **`url` is preferred** if both are present (`hostname`/`port` are then ignored; one `debug` log line, no values).
-* With `hostname` only: base URL = `https://` + `hostname` + (`:` + `port` if given); the session is then fetched from `/.well-known/jmap` on it. Example: `hostname=mail.example.org`, `port=8443` → `https://mail.example.org:8443/.well-known/jmap`.
-* `hostname` containing `://`, `/`, `?`, `#`, `@`, whitespace or a `:`-port suffix → `InvalidArgumentException` (IPv6 literals in brackets are allowed). `port` without `hostname` (and no `url`) or out of range → `InvalidArgumentException`.
-* Neither `url` nor `hostname` → `InvalidArgumentException`.
+* `url` and `host`/`port` are mutually exclusive in effect; **`url` is preferred** if both are present (`host`/`port` are then ignored; one `debug` log line, no values).
+* With `host` only: base URL = `https://` + `host` + (`:` + `port` if given); the session is then fetched from `/.well-known/jmap` on it. Example: `host=mail.example.org`, `port=8443` → `https://mail.example.org:8443/.well-known/jmap`.
+* `host` containing `://`, `/`, `?`, `#`, `@`, whitespace or a `:`-port suffix → `InvalidArgumentException` (IPv6 literals in brackets are allowed). `port` without `host` (and no `url`) or out of range → `InvalidArgumentException`.
+* Neither `url` nor `host` → `InvalidArgumentException`.
 * `url` path rule: empty path or a lone `/` (`https://mail.example.org`, `https://mail.example.org/`) → `/.well-known/jmap` is appended; any other path (e.g. `https://mail.example.org/jmap/session`) is the session URL and used verbatim. The query string, if any, is preserved.
 * `timeout` not a positive integer → `InvalidArgumentException`.
 
@@ -152,7 +152,7 @@ flowchart LR
 | Component | Class (namespace `Thamey\Jmap\…`) | Responsibility |
 |---|---|---|
 | Transport | `Mailer\Transport\JmapTransport` | Public API (`send()`), config validation, orchestration, return value. |
-| Config resolution | `Http\Credentials` (small value object/factory) | Resolve token-vs-basic, build `Authorization` header (§4.4); also builds the session URL from `url` or `hostname`/`port` (§4.3.1) – may be split into a second tiny class if it grows. |
+| Config resolution | `Http\Credentials` (small value object/factory) | Resolve token-vs-basic, build `Authorization` header (§4.4); also builds the session URL from `url` or `host`/`port` (§4.3.1) – may be split into a second tiny class if it grows. |
 | Session | `Http\JmapClient` | Wraps an internally created `Cake\Http\Client`: session fetch (memoised per transport instance), blob upload, API calls, JSON/HTTP error mapping. |
 | Exceptions | `Mailer\Exception\JmapException` (+ `AuthenticationException`, `CapabilityException`) | Typed failures; extend `CakeException`. |
 
@@ -258,7 +258,7 @@ cakephp-jmap/
 └─ tests/
    ├─ bootstrap.php
    └─ TestCase/
-      ├─ Http/{CredentialsTest,JmapClientTest}.php   # incl. url/hostname/port resolution
+      ├─ Http/{CredentialsTest,JmapClientTest}.php   # incl. url/host/port resolution
       └─ Mailer/Transport/{JmapTransportTest,JmapTransportLiveTest}.php
 ```
 
@@ -268,8 +268,8 @@ cakephp-jmap/
 
 Use `Cake\Http\Client::addMockResponse()` (CakePHP's built-in mock adapter) with canned JMAP JSON – no client config key is needed for testing.
 
-* Server location: `hostname` → `https://host/.well-known/jmap`; `hostname`+`port`; `url` and `hostname` both set → `url` wins; invalid hostname (scheme/path/port inside), port out of range, port alone, nothing set → `InvalidArgumentException`.
-* `url` with explicit path (`https://host/jmap/session`) is used verbatim as session URL; `url` with empty path or `/` gets `/.well-known/jmap`; non-positive/non-integer `timeout` → `InvalidArgumentException`; IPv6 bracket `hostname` (`[2001:db8::1]`) accepted, with and without `port`.
+* Server location: `host` → `https://host/.well-known/jmap`; `host`+`port`; `url` and `host` both set → `url` wins; invalid hostname (scheme/path/port inside), port out of range, port alone, nothing set → `InvalidArgumentException`.
+* `url` with explicit path (`https://host/jmap/session`) is used verbatim as session URL; `url` with empty path or `/` gets `/.well-known/jmap`; non-positive/non-integer `timeout` → `InvalidArgumentException`; IPv6 bracket `host` (`[2001:db8::1]`) accepted, with and without `port`.
 * Defaults/detection: `timeout` defaults to 30; `accountId` detection via `primaryAccounts` (submission, then mail, then failure; `isPrimary` ignored); `identityId` detection; `draftsMailboxRole` unset → temporary import + `onSuccessDestroyEmail`, set → kept.
 * Configuration errors are thrown by the constructor (credentials, location, `timeout`), before any HTTP request.
 * Config: token only → Bearer; user+password only → Basic; both → Bearer (token preferred); neither / only one of username or password → `InvalidArgumentException`; non-HTTPS URL rejected; `url` normalisation (`/.well-known/jmap`).
@@ -285,14 +285,14 @@ Use `Cake\Http\Client::addMockResponse()` (CakePHP's built-in mock adapter) with
 ### 9.2 Live test (`@group live`, excluded by default)
 
 * Target: Stalwart at `https://mail.thamey.de`.
-* Credentials come **only** from environment variables (never committed): `JMAP_URL` or `JMAP_HOSTNAME`, `JMAP_TOKEN` **or** `JMAP_USERNAME` + `JMAP_PASSWORD`, `JMAP_FROM`, `JMAP_TO`. Test is skipped (`markTestSkipped`) if absent. Local `phpunit.xml` / `.env` are git-ignored.
+* Credentials come **only** from environment variables (never committed): `JMAP_URL` or `JMAP_HOST`, `JMAP_TOKEN` **or** `JMAP_USERNAME` + `JMAP_PASSWORD`, `JMAP_FROM`, `JMAP_TO`. Test is skipped (`markTestSkipped`) if absent. Local `phpunit.xml` / `.env` are git-ignored.
 * Cases (each run once for both credential types if both are provided):
   1. Send a plain text + HTML mail with one attachment through `Mailer` → transport `jmap`; assert returned `emailId` and `submissionId`.
   2. Query `EmailSubmission/get` for the id and assert `undoStatus` is `final` (or `pending` → poll briefly) – proving the server accepted it for delivery.
   3. Negative: wrong password / invalid token → `AuthenticationException`.
 * Run: `composer test` (unit) and `vendor/bin/phpunit --group live` (live).
 
-> Disposable Stalwart test credentials were provided by the owner. They live only in the git-ignored `.env.live` (variables `JMAP_HOSTNAME`, `JMAP_USERNAME`, `JMAP_PASSWORD`, `JMAP_FROM`, `JMAP_TO`) and MUST NOT be committed or copied into tests, docs or logs.
+> Disposable Stalwart test credentials were provided by the owner. They live only in the git-ignored `.env.live` (variables `JMAP_HOST`, `JMAP_USERNAME`, `JMAP_PASSWORD`, `JMAP_FROM`, `JMAP_TO`) and MUST NOT be committed or copied into tests, docs or logs.
 
 ### 9.3 Quality gates
 
@@ -317,7 +317,7 @@ Use `Cake\Http\Client::addMockResponse()` (CakePHP's built-in mock adapter) with
 * Credentials: token → Bearer; otherwise `username` **and** `password` both mandatory, else `InvalidArgumentException`.
 * Three exception classes (`JmapException`, `AuthenticationException`, `CapabilityException`) with expressive messages (never containing secrets).
 * Message size limits from the session (`maxSizeUpload`, `maxSizeRequest`) are enforced.
-* Account detection strictly via RFC 8620 `primaryAccounts`; unset `draftsMailboxRole` → message not stored; `url` preferred over `hostname`/`port`; no `client` key; no plugin class/hooks/controllers/schema.
+* Account detection strictly via RFC 8620 `primaryAccounts`; unset `draftsMailboxRole` → message not stored; `url` preferred over `host`/`port`; no `client` key; no plugin class/hooks/controllers/schema.
 * No `LICENSE`, `CHANGELOG`, or CI workflow files.
 * Redirects are handled manually (same-origin only); the retry-once rule covers upload and resolve requests but never `Email/import` + `EmailSubmission/set`.
 * No sequential-calls fallback for import + submit (back-references are RFC-mandated and verified).

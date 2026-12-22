@@ -28,7 +28,7 @@ final class Credentials
     }
 
     /**
-     * Builds the credentials from transport configuration (keys `url`, `hostname`, `port`,
+     * Builds the credentials from transport configuration (keys `url`, `host`, `port`,
      * `token`, `username`, `password`).
      *
      * @param array<string, mixed> $config Transport configuration.
@@ -39,7 +39,7 @@ final class Credentials
     {
         $sessionUrl = self::resolveSessionUrl(
             self::optionalString($config, 'url'),
-            self::optionalString($config, 'hostname'),
+            self::optionalString($config, 'host'),
             $config['port'] ?? null,
         );
 
@@ -123,11 +123,11 @@ final class Credentials
 
     /**
      * @param string|null $url Configured `url`.
-     * @param string|null $hostname Configured `hostname`.
+     * @param string|null $host Configured `host`.
      * @param mixed $port Configured `port`.
      * @return string
      */
-    private static function resolveSessionUrl(?string $url, ?string $hostname, mixed $port): string
+    private static function resolveSessionUrl(?string $url, ?string $host, mixed $port): string
     {
         if ($port !== null && (!is_int($port) || $port < 1 || $port > 65535)) {
             throw new InvalidArgumentException('The JMAP `port` must be an integer between 1 and 65535.');
@@ -136,20 +136,20 @@ final class Credentials
         if ($url !== null) {
             return self::normaliseUrl($url);
         }
-        if ($hostname === null) {
+        if ($host === null) {
             throw new InvalidArgumentException(
                 $port === null
-                    ? 'Missing JMAP server location: configure `url` or `hostname`.'
-                    : 'The JMAP `port` requires `hostname`.',
+                    ? 'Missing JMAP server location: configure `url` or `host`.'
+                    : 'The JMAP `port` requires `host`.',
             );
         }
-        if (!self::isValidHostname($hostname)) {
+        if (!self::isValidHost($host)) {
             throw new InvalidArgumentException(
-                'The JMAP `hostname` must be a plain host name without scheme, path or port.',
+                'The JMAP `host` must be a plain host name without scheme, path or port.',
             );
         }
 
-        return 'https://' . $hostname . ($port !== null ? ':' . $port : '') . self::WELL_KNOWN_PATH;
+        return 'https://' . $host . ($port !== null ? ':' . $port : '') . self::WELL_KNOWN_PATH;
     }
 
     /**
@@ -184,15 +184,15 @@ final class Credentials
     }
 
     /**
-     * @param string $hostname Configured `hostname`.
+     * @param string $host Configured `host`.
      * @return bool
      */
-    private static function isValidHostname(string $hostname): bool
+    private static function isValidHost(string $host): bool
     {
-        if (preg_match('/^\[([0-9A-Fa-f:.]+)\]$/', $hostname, $matches)) {
+        if (preg_match('/^\[([0-9A-Fa-f:.]+)\]$/', $host, $matches)) {
             return filter_var($matches[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
         }
 
-        return (bool)preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/', $hostname);
+        return (bool)preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/', $host);
     }
 }

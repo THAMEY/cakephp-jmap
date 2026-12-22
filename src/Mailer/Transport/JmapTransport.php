@@ -38,7 +38,7 @@ class JmapTransport extends AbstractTransport
      */
     protected array $_defaultConfig = [
         'url' => null,
-        'hostname' => null,
+        'host' => null,
         'port' => null,
         'accountId' => null,
         'identityId' => null,
@@ -415,8 +415,8 @@ class JmapTransport extends AbstractTransport
                 self::LOG_SCOPE,
             );
         }
-        if ($this->getConfig('url') && ($this->getConfig('hostname') || $this->getConfig('port'))) {
-            $this->log('Using `url`; `hostname` and `port` are ignored.', LogLevel::DEBUG, self::LOG_SCOPE);
+        if ($this->getConfig('url') && ($this->getConfig('host') || $this->getConfig('port'))) {
+            $this->log('Using `url`; `host` and `port` are ignored.', LogLevel::DEBUG, self::LOG_SCOPE);
         }
     }
 }
