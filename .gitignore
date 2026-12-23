@@ -5,3 +5,4 @@
 /.env*
 # PHPUnit
 /.phpunit.result.cache
+schema-dump-default.lock
